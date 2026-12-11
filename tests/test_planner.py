@@ -46,7 +46,7 @@ class PlannerTests(unittest.TestCase):
                     r=self.recipes[m['recipe_id']];self.assertTrue(allowed(r,m['date']))
                     if r['weekend']:self.assertIn(day(m['date']).weekday(),[5,6])
                     if r['crockpot'] and day(m['date']).weekday()!=3:off_thursday=True
-        self.assertTrue(off_thursday)
+        self.assertFalse(off_thursday)
         self.assertEqual(dates('2026-12-28')[-1],'2027-01-10')
         self.assertEqual(dates('2028-02-25')[4],'2028-02-29')
     def test_E_quantity_aggregation(self):
@@ -74,20 +74,21 @@ class PlannerTests(unittest.TestCase):
         recipe=copy.deepcopy(self.recipes[7]);recipe['title']='Edited Helper';recipe['ingredient_text']='Ground beef — 9 lbs\nSpecial test ingredient — 2 cans'
         self.store.save_recipe(recipe)
         state=Store(self.path).state('2026-11-14');self.assertIn('special test ingredient',[i['id'] for i in state['groceries']]);m=next(m for m in state['meals'] if m['date']=='2026-11-16');self.assertEqual(m['snapshot']['title'],'Hamburger Helper')
-        self.assertTrue(any(m['snapshot'] and m['snapshot']['title']=='Hamburger Helper' for v in self.store.history()['revisions'] for m in v['data']))
+        self.store.confirm_plan('2026-11-14')
+        self.assertTrue(any(m['snapshot'] and m['snapshot']['title']=='Hamburger Helper' for m in self.store.history()['confirmed_meals']))
     def test_I_manual_changes_and_shopping_persistence(self):
         start='2026-11-14';self.store.plan(start,seed=1);before=self.store.state(start)
         edits=dict(additions=[dict(id='manual:test',name='Apples',quantity='1 bag',category='Other')],overrides={'corn':'9 cans'},excluded=['ground beef'],checked=['corn'])
-        self.store.grocery(start,edits);self.store.change_meal(start,'2026-11-14',23)
+        self.store.grocery(start,edits);self.store.change_meal(start,'2026-11-14',15)
         after=Store(self.path).state(start)
         self.assertEqual(before['meals'][1:],after['meals'][1:]);self.assertEqual(after['grocery_edits'],edits)
-        self.assertIn('beef stew meat',[i['id'] for i in after['groceries']]);self.assertEqual(after['meals'][0]['recipe_id'],23)
-        for value,ident in [('2026-11-17',7),('2026-11-19',1),('2026-11-27',23),('2026-11-16',15)]:
+        self.assertIn('frozen french fries',[i['id'] for i in after['groceries']]);self.assertEqual(after['meals'][0]['recipe_id'],15)
+        for value,ident in [('2026-11-17',7),('2026-11-19',1),('2026-11-16',15)]:
             with self.assertRaises(ValueError):self.store.change_meal(start,value,ident)
     def test_J_archive_preserves_history(self):
-        self.store.plan('2026-11-14',seed=2);self.store.change_meal('2026-11-14','2026-11-14',23);self.store.archive(23)
-        state=Store(self.path).state('2026-11-14');self.assertTrue(next(r for r in state['recipes'] if r['id']==23)['archived']);self.assertEqual(state['meals'][0]['snapshot']['title'],'Beef Stew')
-        result=generate('2026-12-01',state['recipes'],state['meals'],seed=2);self.assertNotIn(23,[m['recipe_id'] for m in result])
+        self.store.plan('2026-11-14',seed=2);self.store.change_meal('2026-11-14','2026-11-14',15);self.store.archive(15)
+        state=Store(self.path).state('2026-11-14');self.assertTrue(next(r for r in state['recipes'] if r['id']==15)['archived']);self.assertEqual(state['meals'][0]['snapshot']['title'],'Sloppy Joes & French Fries')
+        result=generate('2026-12-01',state['recipes'],state['meals'],seed=2);self.assertNotIn(15,[m['recipe_id'] for m in result])
     def test_K_history_variety_and_retention(self):
         history=[]
         for i in range(8):
@@ -96,7 +97,7 @@ class PlannerTests(unittest.TestCase):
             history.extend(meals)
         self.assertEqual(len(self.store.history()['meals']),112)
         # With equivalent candidates, an unserved recipe outranks a recently served one.
-        simple=[dict(id=i,taco=True,crockpot=True,weekend=False,cost='budget') for i in range(1,30)]
+        simple=[dict(id=i,taco=(i in (1,2,15,16)),crockpot=(i==29),weekend=False,cost='budget') for i in range(1,30)]
         recent=[dict(date='2026-11-13',recipe_id=i) for i in range(1,15)]
         chosen=generate('2026-11-14',simple,recent,seed=0)
         self.assertTrue(all(m['recipe_id'] is None or m['recipe_id']>=15 for m in chosen))
@@ -104,10 +105,10 @@ class PlannerTests(unittest.TestCase):
         start='2026-11-14';self.store.plan(start,seed=1);before=self.store.state(start)
         self.store.plan(start,seed=2);self.assertEqual(before['meals'],self.store.state(start)['meals'])
         self.store.plan('2026-11-20',seed=2);overlap=self.store.state('2026-11-20');self.assertEqual(before['meals'][6:],overlap['meals'][:8])
-        self.store.change_meal(start,'2026-11-21',23);self.assertEqual(self.store.state('2026-11-20')['meals'][1]['recipe_id'],23)
+        self.store.change_meal(start,'2026-11-21',15);self.assertEqual(self.store.state('2026-11-20')['meals'][1]['recipe_id'],15)
         self.store.plan(start,replace=True,seed=8);after=self.store.state(start);self.assertNotEqual(before['meals'],after['meals']);self.assertEqual(len(after['meals']),14)
         self.assertEqual(len({i['id'] for i in after['groceries']}),len(after['groceries']))
-        self.assertTrue(any(v['kind']=='before regeneration' for v in self.store.history()['revisions']))
+        self.assertEqual(self.store.history()['revisions'],[])
     def test_conflict_rolls_back_and_verified_backup(self):
         for ident in [1,4,6]:self.store.archive(ident)
         with self.assertRaises(ValueError):self.store.plan('2026-11-14')

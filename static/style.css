@@ -3,3 +3,458 @@
 @media print{body{background:white;color:black}header,footer,nav,.intro,.plan-controls,.settings-strip,.quiet,#status,button,.extra-form,#excluded-details,.meal-edit,input[type=checkbox]{display:none!important}main{max-width:none;padding:0}.section-heading{margin-top:20px}.meal-row{padding:7px;break-inside:avoid;grid-template-columns:160px 1fr}.grocery-row{padding:4px;break-inside:avoid}.grocery-group h3{break-after:avoid}.grocery-row.checked label{opacity:1}#shopping-section{break-before:page}.tag{background:transparent}.eyebrow{color:black}.grocery-row label{font-size:11pt}}
 
 .grocery-row label .item-name{font-size:.9rem;color:inherit}
+
+
+/* Rodgers Family branding and mobile improvements */
+:root{
+  --green:#936aed;
+  --muted:#60586b;
+  --line:#e8ddf5;
+  --paper:#ffffff;
+  color:#21152d;
+  background:#ffffff;
+}
+body{background:#ffffff;color:#21152d}
+header{border-bottom:2px solid #936aed}
+.brand{color:#21152d;letter-spacing:.04em}
+.brand small{color:#705b88}
+.brand-mark{
+  background:#936aed;
+  color:#ffffff;
+  border-radius:13px;
+  font-weight:700;
+}
+h1,h2,h3{color:#21152d}
+.eyebrow{color:#7950cf}
+button{background:#936aed;color:#ffffff}
+button:hover{filter:brightness(.96)}
+.text-button{background:transparent;color:#7046c8}
+.secondary{
+  background:#e5fbfb;
+  color:#21152d;
+  border-color:#65e2e3;
+}
+.danger{background:#fff0f8;color:#a82971}
+input:focus,select:focus,textarea:focus{
+  border-color:#936aed;
+}
+input[type=checkbox]{accent-color:#936aed}
+.plan-controls{
+  background:#f7f0ff;
+  border-color:#e2d3fb;
+  border-radius:14px;
+}
+.meal-list{
+  border-color:#e8ddf5;
+  border-radius:12px;
+}
+.meal-date strong{color:#59319c}
+.meal-edit{background:#f8f3ff}
+.tag{
+  background:#e9fbfc;
+  color:#345c65;
+  border:1px solid #bdeff0;
+  border-radius:6px;
+}
+.grocery-group h3{color:#7046c8}
+.notice{background:#fff0f9}
+#status{background:#e7fafb}
+#status.error{background:#ffe3ef;color:#8b2051}
+#recipe-form{border-radius:12px}
+:focus-visible{outline:3px solid #fe8ed3;outline-offset:3px}
+.ingredient-sources{
+  display:block;
+  margin-top:7px;
+  padding:8px 10px;
+  background:#f7f2ff;
+  border-left:3px solid #936aed;
+  border-radius:5px;
+  font-size:.78rem;
+  line-height:1.55;
+  color:#50455d;
+  font-weight:400;
+}
+.source-heading{
+  display:block;
+  font-weight:700;
+  color:#6541aa;
+  margin-bottom:4px;
+}
+.source-entry{display:block;margin-top:3px;overflow-wrap:anywhere}
+.source-entry strong{font-weight:600}
+.grocery-row{align-items:flex-start}
+.grocery-row>input[type=checkbox]{margin-top:11px}
+.grocery-row>label{min-width:0;padding-top:5px}
+.meal-edit .secondary{white-space:nowrap}
+
+@media(max-width:600px){
+  header{
+    flex-wrap:wrap;
+    align-items:center;
+    padding:16px;
+    gap:12px;
+  }
+  .brand{width:100%;font-size:.85rem}
+  .brand small{font-size:.6rem}
+  nav{
+    width:100%;
+    max-width:none;
+    justify-content:flex-start;
+    gap:6px;
+  }
+  nav .text-button{
+    min-height:44px;
+    font-size:.8rem;
+    padding:9px;
+  }
+  main{padding:24px 14px 48px}
+  h1{font-size:clamp(2rem,9vw,2.8rem)}
+  .plan-controls input{min-width:0}
+  .plan-controls button{width:100%}
+  .meal-row{
+    grid-template-columns:86px minmax(0,1fr);
+    gap:8px 10px;
+    padding:13px 11px;
+  }
+  .meal-row>.text-button{
+    grid-column:2;
+    justify-self:start;
+    padding:9px 12px;
+    min-height:40px;
+  }
+  .meal-date{font-size:.73rem}
+  .meal-date strong{font-size:.8rem}
+  .meal-title{overflow-wrap:anywhere}
+  .meal-edit{
+    grid-column:1/-1;
+    align-items:stretch;
+    flex-direction:column;
+  }
+  .meal-edit select{width:100%;flex:auto}
+  .meal-edit button{width:100%}
+  .grocery-row{gap:6px;flex-wrap:wrap}
+  .grocery-row>label{flex:1 1 calc(100% - 45px)}
+  .grocery-row>.text-button{
+    margin-left:27px;
+    min-height:36px;
+    padding:7px 10px;
+  }
+  .ingredient-sources{font-size:.75rem}
+  .section-heading{flex-wrap:wrap}
+  .section-heading .actions{width:100%;justify-content:flex-start}
+  .recipe-card{gap:6px}
+  .recipe-card>div{min-width:0}
+  footer{padding:20px 14px}
+}
+
+@media print{
+  .ingredient-sources{
+    background:transparent;
+    border-left:1px solid #999;
+    color:black;
+  }
+}
+
+
+/* Rodgers Family grocery pricing */
+.cycle-budget{
+  display:flex;align-items:center;gap:8px;
+  flex-wrap:wrap;margin:0;color:#6942ac;
+}
+.cycle-budget input{
+  width:110px;min-width:0;min-height:38px;
+}
+#budget-summary{
+  margin:12px 0 20px;
+  background:#f7f0ff;
+  border-left:3px solid #8D6CE5;
+}
+#price-list{display:grid;margin:18px 0 24px}
+.price-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 110px auto 100px;
+  align-items:center;gap:10px;
+  padding:12px 0;
+  border-bottom:1px solid var(--line);
+}
+.price-row label{min-width:0;overflow-wrap:anywhere;margin:0}
+.price-row input,.price-row select{width:100%;min-width:0}
+.estimated-price{
+  font-weight:700!important;
+  color:#6942ac!important;
+}
+@media(max-width:600px){
+  .price-row{
+    grid-template-columns:minmax(0,1fr) 88px auto 76px;
+    gap:5px;
+  }
+  .price-row label{font-size:.77rem}
+  .price-row input,.price-row select{
+    padding:8px 4px;font-size:.8rem;
+  }
+  .cycle-budget{width:100%}
+  #save-prices{width:100%}
+}
+
+
+/* Separate grocery alternative prices */
+.alternative-price{
+  display:block;
+  margin-top:7px;
+  padding:8px 10px;
+  border-left:3px solid #87DFE1;
+  background:#f3fcfc;
+  border-radius:5px;
+  color:#49365d!important;
+  font-size:.8rem!important;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+@media(max-width:600px){
+  .alternative-price{
+    font-size:.76rem!important;
+  }
+}
+
+
+/* Grocery cost coverage — Rodgers Family */
+.cost-coverage{
+ margin:14px 0 24px;
+ border:1px solid #d9c5f6;
+ border-radius:10px;
+ padding:12px 15px;
+ background:#fbf8ff;
+}
+.cost-coverage summary{
+ color:#59339e;
+ font-weight:700;
+ line-height:1.5;
+ padding:7px 0;
+}
+.coverage-explanation{
+ font-size:.87rem;
+ margin:10px 0;
+}
+.coverage-list{
+ margin-top:12px;
+ display:grid;
+ gap:10px;
+}
+.coverage-item{
+ background:#fff;
+ border:1px solid #eee4fa;
+ border-radius:8px;
+ padding:12px;
+ overflow-wrap:anywhere;
+}
+.coverage-item strong{
+ display:block;
+ font-size:.92rem;
+ margin-bottom:5px;
+}
+.coverage-item p{
+ font-size:.8rem;
+ line-height:1.5;
+ margin:5px 0;
+}
+.coverage-reason{color:#813e70}
+.coverage-recipes{color:#645774}
+@media(max-width:600px){
+ .cost-coverage{padding:10px}
+ .coverage-item{padding:10px}
+}
+@media print{
+ .cost-coverage{display:none!important}
+}
+
+
+/* Rodgers Family quick recipe editing */
+.quick-fix-trigger{
+ margin:8px 0 8px 10px;
+}
+.quick-recipe-fixes{
+ border-top:1px solid #decaf7;
+ margin-top:18px;
+ padding-top:20px;
+}
+.quick-recipe-fixes h3{
+ font-size:1.3rem;
+ margin-bottom:8px;
+}
+.quick-recipe-card{
+ background:#fff;
+ border:1px solid #e5d8f4;
+ border-radius:9px;
+ padding:15px;
+ margin:12px 0;
+}
+.quick-recipe-card h4{
+ font-size:.95rem;
+ margin:0 0 8px;
+}
+.quick-recipe-issues{
+ color:#8b3c72;
+ font-size:.8rem;
+ line-height:1.5;
+ overflow-wrap:anywhere;
+}
+.quick-recipe-card textarea{
+ display:block;
+ width:100%;
+ min-height:125px;
+ font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+ font-size:.82rem;
+ line-height:1.6;
+ margin:8px 0;
+}
+.quick-recipe-card .text-button{
+ margin-top:4px;
+}
+.coverage-item .text-button{
+ display:inline-block;
+ margin-top:5px;
+ text-align:left;
+}
+@media(max-width:600px){
+ .quick-fix-trigger{
+   display:block;
+   margin:8px 0;
+   width:100%;
+ }
+ .quick-recipe-card{padding:10px}
+ .quick-recipe-fixes>button:last-child{width:100%}
+}
+@media print{
+ .quick-recipe-fixes,.quick-fix-trigger{
+   display:none!important;
+ }
+}
+
+
+/* Grocery quantity editing */
+.bulk-quantity-editor{
+ margin-top:10px;
+ padding-top:10px;
+ border-top:1px solid #e9ddf5;
+}
+.bulk-quantity-editor label{
+ display:block;
+ font-size:.8rem;
+}
+.bulk-quantity-editor input{
+ display:block;
+ margin-top:6px;
+ width:100%;
+ max-width:220px;
+}
+.purchase-estimate-note{
+ display:block;
+ margin-top:5px;
+ font-size:.76rem;
+ color:#7046a0;
+}
+@media(max-width:600px){
+ .bulk-quantity-editor input{max-width:100%}
+}
+
+
+/* Permanent bulk recipe editor */
+#bulk-edit-recipes{
+ margin:12px 0 18px;
+}
+.bulk-recipe-editor{
+ padding:16px 0 24px;
+}
+.bulk-recipe-editor h2{
+ margin-bottom:10px;
+}
+.bulk-recipe-card{
+ padding:14px;
+ margin:12px 0;
+ background:#fff;
+ border:1px solid #e5d8f4;
+ border-radius:10px;
+}
+.bulk-recipe-label{
+ display:block;
+ font-weight:700;
+ margin-bottom:8px;
+}
+.bulk-recipe-card textarea{
+ display:block;
+ width:100%;
+ min-height:110px;
+ font-size:.87rem;
+ line-height:1.5;
+ font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.bulk-recipe-actions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:12px;
+ margin:18px 0;
+}
+@media(max-width:600px){
+ .bulk-recipe-card{padding:10px}
+ .bulk-recipe-actions button{width:100%}
+ #bulk-edit-recipes{width:100%}
+}
+
+#required-panel{
+ border:1px solid var(--line);
+ border-radius:8px;
+ padding:12px 18px;
+ margin:16px 0;
+}
+#required-panel summary{font-weight:600}
+#required-search,#required-filter{
+ width:100%;
+ margin-bottom:12px;
+}
+#required-list{
+ max-height:280px;
+ overflow-y:auto;
+ margin-bottom:12px;
+}
+.required-option{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:10px 4px;
+ border-bottom:1px solid var(--line);
+ cursor:pointer;
+}
+.required-option small{
+ display:block;
+ font-weight:400;
+ color:var(--muted);
+ margin-top:4px;
+}
+@media print{
+ #required-panel{display:none!important}
+}
+
+
+.price-row.missing-price {
+    border-left: 4px solid #c62828;
+    background: rgba(198,40,40,.06);
+    padding-left: 10px;
+}
+.price-row[hidden] {
+    display: none !important;
+}
+#price-coverage.price-warning {
+    color: #c62828;
+    font-weight: 600;
+}
+
+
+.price-row.invalid-price-row {
+    border-left: 4px solid #c62828;
+    background: rgba(198,40,40,.09);
+}
+
+.price-row [aria-invalid="true"] {
+    border: 2px solid #c62828 !important;
+    outline-color: #c62828;
+}

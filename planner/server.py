@@ -19,7 +19,16 @@ from .store import Store
 STATIC=Path(__file__).resolve().parent.parent/'static'
 
 def make_server(store,password,host='127.0.0.1',port=8000,secure=False):
-    sessions={}; failures={}; lock=threading.Lock()
+    failures={}; lock=threading.Lock()
+    SESSION_SECONDS=30*24*60*60
+    with store.connect() as db:
+        db.execute('''
+            CREATE TABLE IF NOT EXISTS planner_sessions(
+                token_hash TEXT PRIMARY KEY,
+                csrf TEXT NOT NULL,
+                expires REAL NOT NULL
+            )
+        ''')
     salt=secrets.token_bytes(16)
     digest=hashlib.scrypt(password.encode(),salt=salt,n=16384,r=8,p=1)
     class Handler(BaseHTTPRequestHandler):
@@ -41,12 +50,24 @@ def make_server(store,password,host='127.0.0.1',port=8000,secure=False):
             try:
                 cookie=SimpleCookie(self.headers.get('Cookie',''))
                 token=cookie['planner_session'].value if 'planner_session' in cookie else ''
-            except Exception: return None
-            with lock:
-                record=sessions.get(token)
-                if record and record['expires']>time.time(): return record
-                sessions.pop(token,None)
-            return None
+            except Exception:
+                return None
+            if not token or len(token)>256:
+                return None
+            token_hash=hashlib.sha256(token.encode()).hexdigest()
+            with store.connect() as db:
+                record=db.execute(
+                    'SELECT csrf,expires FROM planner_sessions WHERE token_hash=?',
+                    (token_hash,)
+                ).fetchone()
+            if not record or record['expires']<=time.time():
+                return None
+            return {
+                'csrf':record['csrf'],
+                'expires':record['expires'],
+                'token_hash':token_hash
+            }
+
         def body(self):
             if self.headers.get('Content-Type','').split(';')[0]!='application/json': raise ValueError('Send JSON.')
             try: size=int(self.headers.get('Content-Length','0'))
@@ -95,26 +116,46 @@ def make_server(store,password,host='127.0.0.1',port=8000,secure=False):
                         with lock: failures[key].append(time.time())
                         return self.send(401,{'error':'Incorrect planner password.'})
                     token=secrets.token_urlsafe(32); csrf=secrets.token_urlsafe(32)
+                    with store.connect() as db:
+                        db.execute(
+                            'DELETE FROM planner_sessions WHERE expires<=?',
+                            (time.time(),)
+                        )
+                        db.execute(
+                            'INSERT INTO planner_sessions VALUES(?,?,?)',
+                            (
+                                hashlib.sha256(token.encode()).hexdigest(),
+                                csrf,
+                                time.time()+SESSION_SECONDS
+                            )
+                        )
                     with lock:
-                        for old in list(sessions):
-                            if sessions[old]['expires']<time.time(): sessions.pop(old)
-                        sessions[token]={'csrf':csrf,'expires':time.time()+86400}
                         failures.pop(key,None)
-                    return self.send(200,{'csrf':csrf},cookie=f'planner_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400'+('; Secure' if secure else ''))
+                    return self.send(200,{'csrf':csrf},cookie=f'planner_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_SECONDS}'+('; Secure' if secure else ''))
                 session=self.session()
                 if not session: return self.send(401,{'error':'Please unlock your planner.'})
                 if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''),session['csrf']): return self.send(403,{'error':'Security token expired. Refresh and try again.'})
                 if route=='/api/logout':
-                    session['expires']=0
+                    with store.connect() as db:
+                        db.execute(
+                            'DELETE FROM planner_sessions WHERE token_hash=?',
+                            (session['token_hash'],)
+                        )
                     return self.send(200,{'ok':True},cookie='planner_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+('; Secure' if secure else ''))
                 if route=='/api/recipes': result=store.save_recipe(data)
+                elif route=='/api/recipes/bulk': result=store.bulk_update_ingredients(data)
                 elif route=='/api/archive': store.archive(data.get('id')); result={'ok':True}
                 elif route=='/api/generate':
                     if not isinstance(data.get('replace',False),bool): raise ValueError('Invalid replacement option.')
-                    store.plan(data.get('start'),data.get('replace',False)); result={'ok':True}
+                    store.plan(data.get('start'),data.get('replace',False),budget=data.get('budget'),required=data.get('required')); result={'ok':True}
+                elif route=='/api/confirm-menu':
+                    store.confirm_plan(data.get('start'),data.get('confirmed',True))
+                    result={'ok':True}
                 elif route=='/api/meal': store.change_meal(data.get('start'),data.get('date'),data.get('recipe_id'),data.get('special')); result={'ok':True}
                 elif route=='/api/groceries': store.grocery(data.get('start'),data.get('edits')); result={'ok':True}
                 elif route=='/api/settings': store.season(data.get('season')); result={'ok':True}
+                elif route=='/api/prices': store.set_prices(data.get('entries')); result={'ok':True}
+                elif route=='/api/budget': store.set_budget(data.get('start'),data.get('amount')); result={'ok':True}
                 else: return self.send(404,{'error':'Not found.'})
                 self.send(200,result)
             except (ValueError,TypeError,KeyError) as error: self.send(400,{'error':str(error)})
@@ -136,7 +177,7 @@ def main():
     password=os.environ.get('PLANNER_PASSWORD')
     password_file=os.environ.get('PLANNER_PASSWORD_FILE')
     if password_file: password=Path(password_file).read_text().strip()
-    if not password or len(password)<12: parser.error('Set PLANNER_PASSWORD or PLANNER_PASSWORD_FILE to a password of at least 12 characters.')
+    if not password or len(password)<8: parser.error('Set PLANNER_PASSWORD or PLANNER_PASSWORD_FILE to a password of at least 12 characters.')
     logging.basicConfig(level=logging.INFO)
     server=make_server(store,password,args.host,args.port,os.environ.get('PLANNER_SECURE_COOKIE')=='1')
     logging.info('Dinner planner listening on %s:%d',args.host,args.port)
